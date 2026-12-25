@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Controllo Numeri — come i sistemi riconoscono un numero sbagliato</title>
+  <meta name="description" content="App interattiva in italiano: IBAN, codice fiscale, carta di credito, EAN-13 e partita IVA. Spiegazione passo per passo, conto a mano e cifra di controllo calcolata nel browser.">
+  <meta name="theme-color" content="#0f2a43">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="salta" href="#contenuto">Vai al contenuto</a>
+
+<header class="intestazione">
+  <div class="contenitore">
+    <p class="occhiello">Istituto Tecnico Buonarroti · Trento · Informatica</p>
+    <h1>Controllo Numeri</h1>
+    <p class="sottotitolo">Come fanno i sistemi ad accorgersi che un numero è sbagliato? Scegli un documento, guarda il conto passo per passo e poi <strong>rompi il numero apposta</strong> per vedere il controllo che lo segnala.</p>
+    <ul class="elenco-strumenti" aria-label="Numeri spiegati">
+      <li>IBAN</li>
+      <li>Codice fiscale</li>
+      <li>Carta di credito</li>
+      <li>EAN-13</li>
+      <li>Partita IVA</li>
+    </ul>
+    <p class="privacy"><strong>Tutto nel browser.</strong> Nessun numero lascia questo dispositivo: non ci sono account, chiavi o servizi esterni.</p>
+    <p class="dedica">Per Matthias Dantone</p>
+  </div>
+</header>
+
+<nav id="schede" class="schede" aria-label="Scegli il tipo di numero">
+  <div class="contenitore">
+    <div class="schede-inner" role="tablist" aria-label="Sezioni">
+      <button type="button" class="scheda-btn attiva" role="tab" id="tab-iban" aria-controls="pannello-iban" aria-selected="true" data-pannello="iban">IBAN</button>
+      <button type="button" class="scheda-btn" role="tab" id="tab-cf" aria-controls="pannello-cf" aria-selected="false" tabindex="-1" data-pannello="cf">Codice fiscale</button>
+      <button type="button" class="scheda-btn" role="tab" id="tab-carta" aria-controls="pannello-carta" aria-selected="false" tabindex="-1" data-pannello="carta">Carta di credito</button>
+      <button type="button" class="scheda-btn" role="tab" id="tab-ean13" aria-controls="pannello-ean13" aria-selected="false" tabindex="-1" data-pannello="ean13">EAN-13</button>
+      <button type="button" class="scheda-btn" role="tab" id="tab-piva" aria-controls="pannello-piva" aria-selected="false" tabindex="-1" data-pannello="piva">Partita IVA</button>
+      <button type="button" class="scheda-btn scheda-esempi" role="tab" id="tab-esempi" aria-controls="pannello-esempi" aria-selected="false" tabindex="-1" data-pannello="esempi">Esempi e verifica</button>
+    </div>
+  </div>
+</nav>
+
+<main id="contenuto" class="contenitore">
+
+  <!-- ===================== IBAN ===================== -->
+  <section id="pannello-iban" class="pannello" role="tabpanel" aria-labelledby="tab-iban" data-pannello="iban">
+    <div class="testata-strumento">
+      <p class="occhiello-strumento">Controllo con il modulo 97</p>
+      <h2>IBAN</h2>
+      <p>L'IBAN (<span lang="en">International Bank Account Number</span>) identifica un conto bancario. Un IBAN italiano ha <strong>27 caratteri</strong>. I primi caratteri dopo <code>IT</code> non dicono nulla del tuo conto: sono <strong>caratteri di controllo</strong>, cioè un numero calcolato dal resto dell'IBAN per scoprire subito gli errori di scrittura.</p>
+    </div>
+
+    <div class="carta-lavoro">
+      <label for="iban-input" class="etichetta-input">Scrivi un IBAN</label>
+      <input id="iban-input" class="numero" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="IT60 X054 2811 1010 0000 0123 456" aria-describedby="iban-aiuto">
+      <p id="iban-aiuto" class="aiuto">Puoi mettere spazi ogni 4 caratteri: vengono ignorati. Esempio: IT60 X054 2811 1010 0000 0123 456</p>
+      <div class="bottoni">
+        <button type="button" class="btn btn-primario" data-azione="esempio" data-tipo="iban">Esempio valido</button>
+        <button type="button" class="btn btn-rotto" data-azione="rompi" data-tipo="iban">Rompi il numero</button>
+        <button type="button" class="btn btn-chiaro" data-azione="pulisci" data-tipo="iban">Svuota</button>
+      </div>
+      <p id="iban-nota" class="nota-rottura" aria-live="polite"></p>
+    </div>
+
+    <div id="iban-esito" class="esito" aria-live="polite"></div>
+    <div id="iban-calcolo" class="calcolo"></div>
+
+    <details class="spiegazione" open>
+      <summary>Come funziona il controllo dell'IBAN, passo per passo</summary>
+      <div class="spiegazione-corpo">
+        <h3>Struttura di un IBAN italiano</h3>
+        <p><code>IT</code> paese · <code>60</code> caratteri di controllo · <code>X</code> CIN (1 lettera) · <code>05428</code> ABI (5 cifre, la banca) · <code>11101</code> CAB (5 cifre, la filiale) · <code>000000123456</code> numero di conto (12 caratteri). In tutto 27 caratteri.</p>
+        <h3>La regola: modulo 97 (ISO 13616)</h3>
+        <ol>
+          <li>Scrivi l'IBAN senza spazi, tutto maiuscolo.</li>
+          <li>Sposta in fondo i primi 4 caratteri (paese + caratteri di controllo). Esempio: <code>X05428…IT60</code>.</li>
+          <li>Sostituisci ogni lettera con un numero di due cifre: A = 10, B = 11, …, Z = 35. Per esempio I = 18, T = 29, X = 33.</li>
+          <li>Dividi il numero ottenuto per 97 e prendi il <strong>resto</strong>. Si può fare una cifra alla volta, come nella tabella qui sopra.</li>
+          <li>L'IBAN è valido solo se il resto è <strong>1</strong>. Se il resto è un altro numero, l'IBAN è sbagliato.</li>
+        </ol>
+        <h3>Come nascono i due caratteri di controllo</h3>
+        <p>Prendi l'IBAN, metti <code>00</code> al posto dei caratteri di controllo, sposta paese e <code>00</code> in fondo, calcola il resto per 97 e fai <code>98 − resto</code>. Il risultato, scritto con due cifre, sono i caratteri di controllo giusti.</p>
+        <p class="nota-box">Perché il controllo funziona? Il 97 è un numero primo e non divide nessuna potenza di 10. Quindi una cifra cambiata o due cifre vicine scambiate cambiano il resto: l'IBAN non dà più 1. Il controllo non dice se il conto esiste davvero: dice solo che l'IBAN è scritto bene.</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- ===================== CODICE FISCALE ===================== -->
+  <section id="pannello-cf" class="pannello" role="tabpanel" aria-labelledby="tab-cf" data-pannello="cf" hidden>
+    <div class="testata-strumento">
+      <p class="occhiello-strumento">Controllo con le tabelle pari/dispari e il resto per 26</p>
+      <h2>Codice fiscale</h2>
+      <p>Il codice fiscale italiano ha <strong>16 caratteri</strong>: 15 caratteri che descrivono la persona e <strong>1 carattere di controllo</strong> finale. L'ultima lettera si calcola dai primi 15 caratteri: se qualcosa non torna, il codice è sbagliato.</p>
+    </div>
+
+    <div class="carta-lavoro">
+      <label for="cf-input" class="etichetta-input">Scrivi un codice fiscale</label>
+      <input id="cf-input" class="numero" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="RSSMRA85T10A562S" aria-describedby="cf-aiuto">
+      <p id="cf-aiuto" class="aiuto">16 caratteri: 6 lettere, 2 cifre, 1 lettera, 2 cifre, 1 lettera, 3 cifre, 1 lettera di controllo. Le lettere minuscole diventano maiuscole.</p>
+      <div class="bottoni">
+        <button type="button" class="btn btn-primario" data-azione="esempio" data-tipo="cf">Esempio valido</button>
+        <button type="button" class="btn btn-rotto" data-azione="rompi" data-tipo="cf">Rompi il numero</button>
+        <button type="button" class="btn btn-chiaro" data-azione="pulisci" data-tipo="cf">Svuota</button>
+      </div>
+      <p id="cf-nota" class="nota-rottura" aria-live="polite"></p>
+    </div>
+
+    <div id="cf-esito" class="esito" aria-live="polite"></div>
+    <div id="cf-calcolo" class="calcolo"></div>
+
+    <details class="spiegazione" open>
+      <summary>Come funziona il carattere di controllo del codice fiscale</summary>
+      <div class="spiegazione-corpo">
+        <h3>Cosa dicono le prime 15 posizioni</h3>
+        <p>Posizioni 1–6: cognome e nome (6 lettere). Posizioni 7–8: anno di nascita (2 cifre). Posizione 9: mese (una lettera tra <code>A B C D E H L M P R S T</code>: da gennaio a dicembre). Posizioni 10–11: giorno di nascita; per le donne si aggiunge 40 (quindi 41–71). Posizioni 12–15: luogo di nascita (1 lettera e 3 cifre).</p>
+        <h3>La regola: tabelle dispari e pari, poi modulo 26</h3>
+        <ol>
+          <li>Considera i primi 15 caratteri. Le posizioni si contano da 1: 1, 3, 5, …, 15 sono <strong>dispari</strong>; 2, 4, 6, …, 14 sono <strong>pari</strong>.</li>
+          <li>Per le posizioni <strong>dispari</strong> usa la tabella dispari: le cifre valgono 0→1, 1→0, 2→5, 3→7, 4→9, 5→13, 6→15, 7→17, 8→19, 9→21; le lettere hanno valori da 0 a 25 (per esempio A→1, B→0, R→8, S→12, T→14, Z→23). La tabella completa è nella tabella dei passaggi dell'app.</li>
+          <li>Per le posizioni <strong>pari</strong> usa la tabella pari: le cifre valgono come sono (0–9), le lettere valgono 0–25 con A = 0, B = 1, …, Z = 25.</li>
+          <li>Somma tutti i 15 valori. Dividi la somma per 26 e prendi il resto.</li>
+          <li>Il resto indica una lettera: 0 → A, 1 → B, …, 25 → Z. Questa è la lettera di controllo.</li>
+        </ol>
+        <p class="nota-box">Il controllo verifica solo la lettera finale: non dimostra che la persona esista o che i dati siano veri. Questa app accetta il formato base; i codici con omocodia (lettere al posto di alcune cifre) non sono accettati dal controllo di formato.</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- ===================== CARTA DI CREDITO ===================== -->
+  <section id="pannello-carta" class="pannello" role="tabpanel" aria-labelledby="tab-carta" data-pannello="carta" hidden>
+    <div class="testata-strumento">
+      <p class="occhiello-strumento">Controllo con l'algoritmo di Luhn</p>
+      <h2>Carta di credito</h2>
+      <p>Un numero di carta ha <strong>13–19 cifre</strong>: le prime identificano il circuito e la banca, l'ultima è la <strong>cifra di controllo</strong>. L'algoritmo di Luhn (detto anche modulo 10) serve a scoprire errori di battitura o numeri inventati.</p>
+    </div>
+
+    <div class="carta-lavoro">
+      <label for="carta-input" class="etichetta-input">Scrivi un numero di carta</label>
+      <input id="carta-input" class="numero" type="text" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="4539 1488 0343 6467" aria-describedby="carta-aiuto">
+      <p id="carta-aiuto" class="aiuto">Puoi usare spazi o trattini. Prova con un numero di prova: non è una carta vera.</p>
+      <div class="bottoni">
+        <button type="button" class="btn btn-primario" data-azione="esempio" data-tipo="carta">Esempio valido</button>
+        <button type="button" class="btn btn-rotto" data-azione="rompi" data-tipo="carta">Rompi il numero</button>
+        <button type="button" class="btn btn-chiaro" data-azione="pulisci" data-tipo="carta">Svuota</button>
+      </div>
+      <p id="carta-nota" class="nota-rottura" aria-live="polite"></p>
+    </div>
+
+    <div id="carta-esito" class="esito" aria-live="polite"></div>
+    <div id="carta-calcolo" class="calcolo"></div>
+
+    <details class="spiegazione" open>
+      <summary>Come funziona l'algoritmo di Luhn, passo per passo</summary>
+      <div class="spiegazione-corpo">
+        <h3>La regola</h3>
+        <ol>
+          <li>Parti da destra: la cifra più a destra è la <strong>cifra di controllo</strong> e non si raddoppia.</li>
+          <li>Spostandoti verso sinistra, raddoppia una cifra sì e una no: la seconda, la quarta, la sesta… contando da destra.</li>
+          <li>Se una cifra raddoppiata supera 9, sottrai 9 (oppure sommi le sue due cifre: 16 → 1 + 6 = 7).</li>
+          <li>Somma tutti i valori: le cifre non raddoppiate e quelle raddoppiate (già ridotte).</li>
+          <li>Il numero è valido solo se la somma è divisibile per 10, cioè se il resto è <strong>0</strong>.</li>
+        </ol>
+        <h3>Come si calcola la cifra di controllo</h3>
+        <p>Prendi le cifre senza l'ultima, applica lo stesso metodo (raddoppiando la cifra che sta a destra del futuro controllo) e somma. La cifra di controllo è <code>(10 − (somma mod 10)) mod 10</code>.</p>
+        <p class="nota-box">Luhn scopre tutte le cifre singole sbagliate e quasi tutti gli scambi di due cifre vicine (tranne 09 ↔ 90). Non dice se la carta esiste o se ha saldo: quello lo decide la banca. I numeri di esempio di questa app sono numeri di prova.</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- ===================== EAN-13 ===================== -->
+  <section id="pannello-ean13" class="pannello" role="tabpanel" aria-labelledby="tab-ean13" data-pannello="ean13" hidden>
+    <div class="testata-strumento">
+      <p class="occhiello-strumento">Controllo con i pesi 1 e 3</p>
+      <h2>Codice a barre EAN-13</h2>
+      <p>L'EAN-13 (European Article Number, 13 cifre) è il codice a barre dei prodotti. Le prime <strong>12 cifre</strong> sono i dati; la <strong>tredicesima</strong> è la cifra di controllo. Le barre sono solo un altro modo di scrivere le cifre.</p>
+    </div>
+
+    <div class="carta-lavoro">
+      <label for="ean13-input" class="etichetta-input">Scrivi un codice EAN-13</label>
+      <input id="ean13-input" class="numero" type="text" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="4006381333931" aria-describedby="ean13-aiuto">
+      <p id="ean13-aiuto" class="aiuto">13 cifre. Spazi e trattini vengono ignorati.</p>
+      <div class="bottoni">
+        <button type="button" class="btn btn-primario" data-azione="esempio" data-tipo="ean13">Esempio valido</button>
+        <button type="button" class="btn btn-rotto" data-azione="rompi" data-tipo="ean13">Rompi il numero</button>
+        <button type="button" class="btn btn-chiaro" data-azione="pulisci" data-tipo="ean13">Svuota</button>
+      </div>
+      <p id="ean13-nota" class="nota-rottura" aria-live="polite"></p>
+    </div>
+
+    <div id="ean13-esito" class="esito" aria-live="polite"></div>
+    <div id="ean13-calcolo" class="calcolo"></div>
+
+    <details class="spiegazione" open>
+      <summary>Come funzionano i pesi dell'EAN-13, passo per passo</summary>
+      <div class="spiegazione-corpo">
+        <h3>La regola dei pesi 1 e 3</h3>
+        <ol>
+          <li>Prendi le prime 12 cifre e moltiplica ciascuna per il suo <strong>peso</strong>. I pesi si alternano: <strong>1</strong> sulla prima cifra, <strong>3</strong> sulla seconda, <strong>1</strong> sulla terza, <strong>3</strong> sulla quarta, e così via fino alla dodicesima (che ha peso 3).</li>
+          <li>Somma tutti i prodotti.</li>
+          <li>Dividi la somma per 10 e prendi il resto.</li>
+          <li>La cifra di controllo è <code>(10 − resto) mod 10</code>: se il resto è 0, la cifra di controllo è 0; se il resto è 3, la cifra di controllo è 7.</li>
+        </ol>
+        <h3>Esempio con 4006381333931</h3>
+        <p>Prodotti: 4×1 + 0×3 + 0×1 + 6×3 + 3×1 + 8×3 + 1×1 + 3×3 + 3×1 + 3×3 + 9×1 + 3×3 = 4 + 0 + 0 + 18 + 3 + 24 + 1 + 9 + 3 + 9 + 9 + 9 = 89. Resto 89 mod 10 = 9. Cifra di controllo: 10 − 9 = 1. Infatti l'ultima cifra è 1.</p>
+        <p class="nota-box">La prima cifra (o le prime tre) indica il paese di assegnazione del codice: 400–440 è la Germania, 800–839 l'Italia, 978–979 i libri (ISBN). Il controllo dice che il codice è scritto bene, non che il prodotto esista.</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- ===================== PARTITA IVA ===================== -->
+  <section id="pannello-piva" class="pannello" role="tabpanel" aria-labelledby="tab-piva" data-pannello="piva" hidden>
+    <div class="testata-strumento">
+      <p class="occhiello-strumento">Controllo con posizioni dispari e pari</p>
+      <h2>Partita IVA</h2>
+      <p>La partita IVA italiana ha <strong>11 cifre</strong>. Le prime 10 sono i dati, l'<strong>undicesima</strong> è la cifra di controllo: si calcola con una regola simile a quella del codice fiscale.</p>
+    </div>
+
+    <div class="carta-lavoro">
+      <label for="piva-input" class="etichetta-input">Scrivi una partita IVA</label>
+      <input id="piva-input" class="numero" type="text" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="00159560366" aria-describedby="piva-aiuto">
+      <p id="piva-aiuto" class="aiuto">11 cifre. Spazi e trattini vengono ignorati.</p>
+      <div class="bottoni">
+        <button type="button" class="btn btn-primario" data-azione="esempio" data-tipo="piva">Esempio valido</button>
+        <button type="button" class="btn btn-rotto" data-azione="rompi" data-tipo="piva">Rompi il numero</button>
+        <button type="button" class="btn btn-chiaro" data-azione="pulisci" data-tipo="piva">Svuota</button>
+      </div>
+      <p id="piva-nota" class="nota-rottura" aria-live="polite"></p>
+    </div>
+
+    <div id="piva-esito" class="esito" aria-live="polite"></div>
+    <div id="piva-calcolo" class="calcolo"></div>
+
+    <details class="spiegazione" open>
+      <summary>Come funziona la cifra di controllo della partita IVA</summary>
+      <div class="spiegazione-corpo">
+        <h3>La regola</h3>
+        <ol>
+          <li>Prendi le prime 10 cifre e numerala da 1 a 10.</li>
+          <li>Nelle posizioni <strong>dispari</strong> (1, 3, 5, 7, 9) somma la cifra così com'è.</li>
+          <li>Nelle posizioni <strong>pari</strong> (2, 4, 6, 8, 10) raddoppia la cifra; se il risultato supera 9, sottrai 9 (oppure sommi le sue due cifre: 16 → 7).</li>
+          <li>Somma tutti i valori ottenuti.</li>
+          <li>La cifra di controllo è <code>(10 − (somma mod 10)) mod 10</code>: se la somma è divisibile per 10, la cifra di controllo è 0.</li>
+        </ol>
+        <h3>Esempio con 00159560366</h3>
+        <p>Dispari: 0 + 1 + 9 + 6 + 3 = 19. Pari: 0×2 = 0; 5×2 = 10 → 1; 5×2 = 10 → 1; 0×2 = 0; 6×2 = 12 → 3. Totale: 19 + 0 + 1 + 1 + 0 + 3 = 24. Cifra di controllo: (10 − 4) mod 10 = 6. Infatti l'ultima cifra è 6.</p>
+        <p class="nota-box">Questa cifra verifica solo che le 11 cifre siano scritte bene. Non dice se l'impresa esiste o se la partita IVA è attiva: per quello bisogna chiedere all'Agenzia delle Entrate.</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- ===================== ESEMPI E VERIFICA ===================== -->
+  <section id="pannello-esempi" class="pannello" role="tabpanel" aria-labelledby="tab-esempi" data-pannello="esempi" hidden>
+    <div class="testata-strumento">
+      <p class="occhiello-strumento">Prove reali, fatte dal vivo nel tuo browser</p>
+      <h2>Esempi e verifica</h2>
+      <p>Qui ci sono numeri validi (esempi noti e numeri di prova) e numeri sbagliati. Ogni risultato mostrato sotto è ricalcolato al momento dal motore dell'app: nessun risultato è scritto a mano.</p>
+    </div>
+
+    <div class="blocco-esempi">
+      <h3>Verifica automatica</h3>
+      <p class="aiuto">L'app controlla tutti gli esempi: i validi devono risultare validi, gli sbagliati devono risultare non validi.</p>
+      <div class="bottoni">
+        <button type="button" class="btn btn-primario" data-azione="verifica">Riesegui la verifica</button>
+      </div>
+      <div id="esito-verifica" aria-live="polite"></div>
+    </div>
+
+    <div class="blocco-esempi">
+      <h3>Numeri sbagliati</h3>
+      <p class="aiuto">Toccando «Apri e prova» il numero viene copiato nella sua sezione, dove puoi vedere il conto e il motivo dell'errore. Posizioni contate senza spazi.</p>
+      <div id="lista-sbagliati" class="griglia-esempi"></div>
+    </div>
+
+    <div class="blocco-esempi">
+      <h3>Numeri validi</h3>
+      <p class="aiuto">Esempi noti, più qualche esempio didattico calcolato con lo stesso metodo.</p>
+      <div id="lista-validi" class="griglia-esempi"></div>
+    </div>
+  </section>
+
+  <noscript>
+    <p class="nota-box">Questa app ha bisogno di JavaScript per fare i calcoli. Attivalo nel browser e ricarica la pagina.</p>
+  </noscript>
+</main>
+
+<footer class="piede">
+  <div class="contenitore">
+    <p><strong>Controllo Numeri</strong> — app didattica per Matthias Dantone, studente di informatica dell'Istituto Tecnico Buonarroti di Trento.</p>
+    <p>I numeri di carta sono numeri di prova e non sono carte reali. I controlli verificano la scrittura dei numeri, non l'esistenza di conti, carte, prodotti o imprese. Tutti i calcoli restano nel browser: nessun dato viene inviato in rete.</p>
+  </div>
+</footer>
+
+<script src="js/checks.js"></script>
+<script src="js/esempi.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
